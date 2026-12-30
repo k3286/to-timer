@@ -1,0 +1,75 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body { font-family: sans-serif; background: #101418; color: #f5f7fa; display: flex; flex-direction: column; }
+button { font-family: inherit; cursor: pointer; border: 1px solid #3a4552; background: #1c242e; color: #f5f7fa; border-radius: 10px; min-height: 44px; font-size: 16px; }
+button:active { background: #2a3644; }
+header { display: flex; align-items: center; gap: 8px; padding: 8px; }
+.modes { display: flex; flex: 1; gap: 6px; }
+.modes button { flex: 1; font-weight: bold; }
+.modes button.on { background: #e8641b; border-color: #e8641b; color: #fff; }
+.icon-btn { width: 52px; font-size: 22px; }
+main { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
+.teams { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 8px; align-items: start; }
+.team { background: #171e27; border-radius: 14px; padding: 8px; text-align: center; }
+.tname { width: 100%; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score { font-size: clamp(56px, 14vw, 110px); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.score-btns { display: flex; gap: 6px; }
+.score-btns button { flex: 1; min-height: 52px; font-size: 20px; font-weight: bold; }
+.sub-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 15px; }
+.sub-row span { flex: 1; text-align: left; }
+.sub-row button { min-width: 48px; }
+.center { text-align: center; padding-top: 4px; }
+#period { font-size: 22px; font-weight: bold; color: #ffb37a; }
+#clock { font-size: clamp(64px, 17vw, 150px); font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+#clock.low { color: #ff5252; }
+#shotWrap { font-size: clamp(30px, 8vw, 56px); font-weight: 800; color: #ffd54f; font-variant-numeric: tabular-nums; }
+.shot-label { font-size: 14px; color: #aeb9c6; margin-right: 8px; vertical-align: middle; }
+#shot.low { color: #ff5252; }
+#possession { margin-top: 10px; width: 100%; }
+#possession.left { box-shadow: inset 6px 0 0 #e8641b; }
+#possession.right { box-shadow: inset -6px 0 0 #e8641b; }
+.controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.ctl { min-height: 68px; font-size: 15px; line-height: 1.3; }
+.ctl b { font-size: 20px; }
+.buzzer { background: #5b1a1a; border-color: #8a2b2b; }
+.adjust { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; font-size: 14px; color: #aeb9c6; }
+.adjust button { flex: 1; min-width: 64px; }
+footer { padding: 8px; }
+#btnStart { width: 100%; min-height: 84px; font-size: 34px; font-weight: 800; background: #1b7a43; border-color: #1b7a43; color: #fff; border-radius: 16px; }
+#btnStart.running { background: #b3261e; border-color: #b3261e; }
+#timeoutOverlay { position: fixed; inset: 0; background: rgba(8,10,14,.96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 20; padding: 16px; }
+#timeoutOverlay[hidden] { display: none; }
+.to-title { font-size: 26px; font-weight: bold; }
+#toClock { font-size: clamp(90px, 26vw, 200px); font-weight: 800; font-variant-numeric: tabular-nums; }
+#toClock.low { color: #ff5252; }
+.to-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.to-btns button { min-width: 92px; min-height: 56px; font-size: 18px; }
+.to-btns button.on { background: #e8641b; border-color: #e8641b; }
+#btnToCancel { min-width: 200px; min-height: 56px; }
+#settings { position: fixed; inset: 0; background: rgba(8,10,14,.7); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 16px; }
+#settings[hidden] { display: none; }
+.sheet { background: #1c242e; border-radius: 16px; padding: 18px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; }
+.sheet h2 { margin: 12px 0 8px; font-size: 19px; }
+.sheet label { display: block; padding: 10px 0; font-size: 17px; }
+.sheet input { width: 22px; height: 22px; vertical-align: middle; }
+.sheet a { color: #ffb37a; }
+.sheet .ver { color: #aeb9c6; }
+#btnSettingsClose { width: 100%; min-height: 56px; font-size: 18px; font-weight: bold; }
+@media (max-width: 560px) {
+  .teams { grid-template-columns: 1fr 1fr; }
+  .center { grid-column: 1 / -1; order: -1; }
+  .controls { grid-template-columns: repeat(2, 1fr); }
+}
+.score-btns button { min-width: 0; padding: 0 2px; }
+.sub-row { flex-wrap: wrap; }
+.sub-row span { white-space: nowrap; }
+.sub-row button { min-width: 44px; padding: 0 6px; }
+@media (max-width: 560px) {
+  .team { padding: 6px; }
+  .score-btns { gap: 4px; }
+  .score-btns button { font-size: 17px; }
+  .sub-row { font-size: 14px; gap: 4px; }
+}
+
+#toSignal { font-size: 30px; font-weight: 800; color: #ffd54f; min-height: 40px; }
+#toClock.countdown { color: #ff5252; }

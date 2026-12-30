@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>バスケ TOタイマー</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="modes" role="tablist" aria-label="モード">
+    <button data-mode="u12">U12</button>
+    <button data-mode="general" class="on">一般</button>
+    <button data-mode="x3">3x3</button>
+  </div>
+  <button id="btnSettings" class="icon-btn" aria-label="設定">⚙</button>
+</header>
+
+<main>
+  <section class="teams">
+    <div class="team" id="teamA">
+      <button class="tname" data-act="name">チームA</button>
+      <div class="score">0</div>
+      <div class="score-btns"></div>
+      <div class="sub-row">
+        <span>ファウル <b class="fouls">0</b></span>
+        <button data-act="foul+">＋</button><button data-act="foul-">−</button>
+      </div>
+      <div class="sub-row">
+        <span>TO <b class="tos">0</b></span>
+        <button data-act="to">TO開始</button>
+      </div>
+    </div>
+
+    <div class="center">
+      <div id="period">Q1</div>
+      <div id="clock">10:00</div>
+      <div id="shotWrap"><span class="shot-label">ショット</span><span id="shot">24</span></div>
+      <button id="possession" aria-label="ポゼッション切替">◀ ポゼッション ▶</button>
+    </div>
+
+    <div class="team" id="teamB">
+      <button class="tname" data-act="name">チームB</button>
+      <div class="score">0</div>
+      <div class="score-btns"></div>
+      <div class="sub-row">
+        <span>ファウル <b class="fouls">0</b></span>
+        <button data-act="foul+">＋</button><button data-act="foul-">−</button>
+      </div>
+      <div class="sub-row">
+        <span>TO <b class="tos">0</b></span>
+        <button data-act="to">TO開始</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <button id="btnShotReset" class="ctl">ショット<br><b id="shotResetLabel">24秒</b></button>
+    <button id="btnShot14" class="ctl">ショット<br><b>14秒</b></button>
+    <button id="btnBuzzer" class="ctl buzzer">ブザー<br><small>長押し</small></button>
+    <button id="btnPeriod" class="ctl">次の<br><b>ピリオド</b></button>
+  </section>
+
+  <section class="adjust">
+    <span>時計修正</span>
+    <button data-adj="-60000">−1分</button><button data-adj="-10000">−10秒</button><button data-adj="-1000">−1秒</button>
+    <button data-adj="1000">＋1秒</button><button data-adj="10000">＋10秒</button><button data-adj="60000">＋1分</button>
+    <button id="btnReset">リセット</button>
+  </section>
+</main>
+
+<footer>
+  <button id="btnStart">スタート</button>
+</footer>
+
+<div id="timeoutOverlay" hidden>
+  <div class="to-title" id="toTitle">タイムアウト</div>
+  <div id="toClock">1:00</div>
+  <div id="toSignal" aria-live="polite"></div>
+  <div class="to-btns">
+    <button data-to="30">30秒</button><button data-to="45">45秒</button>
+    <button data-to="60" class="on">1分</button><button data-to="120">Q間 2分</button>
+  </div>
+  <button id="btnToCancel">キャンセル</button>
+</div>
+
+<div id="settings" hidden>
+  <div class="sheet">
+    <h2>設定</h2>
+    <label><input type="checkbox" id="optShot"> ショットクロックを表示</label>
+    <label><input type="checkbox" id="optSound" checked> ブザー音</label>
+    <label><input type="checkbox" id="optVibrate" checked> バイブレーション</label>
+    <h2>使い方</h2>
+    <p>モード（U12 6分／一般 10分／3x3 10分・ショット12秒）を選び、大きなスタート／ストップで時計を動かします。得点・チームファウル・タイムアウト回数・ポゼッションも一緒に記録できます。ブザーは長押しで鳴ります。タイムアウトの合図は、x分前、1分前は半分（1/2）、30秒前は1/4、15秒前はノータイムで合図なし、10秒前からカウントダウン、0でブザーです。</p>
+    <p class="ver">バスケ TOタイマー v<span id="verName"></span></p>
+    <p><a href="#" id="linkFeedback">フィードバックを送る</a></p>
+    <p><a href="#" id="linkPrivacy">プライバシーポリシー</a></p>
+    <button id="btnSettingsClose">閉じる</button>
+  </div>
+</div>
+
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
