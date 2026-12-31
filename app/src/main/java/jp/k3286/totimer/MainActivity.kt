@@ -17,6 +17,7 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 
 /**
@@ -24,12 +25,14 @@ import android.widget.Toast
  *
  * 単一 Activity + WebView（既存アプリと同じ方式）。
  * 本体は assets/app/ の HTML/CSS/JS。試合中は画面を消さない
- * （FLAG_KEEP_SCREEN_ON）。外部リンクとバイブレーションだけブリッジで委ねる。
- * 広告は未登録のため入れていない（入れる場合は設定画面の下部のみ）。
+ * （FLAG_KEEP_SCREEN_ON）。外部リンクとバイブレーションはブリッジで委ねる。
+ * バナー広告（BannerAd）は設定画面の下部だけ表示し、メイン画面には出さない
+ * （表示判定は JS が window.AndroidAd.setBannerVisible で通知する）。
  */
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private var bannerAd: BannerAd? = null
     private var mainFrameErrorReloaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,10 +117,27 @@ class MainActivity : Activity() {
         }
         webView.addJavascriptInterface(LinkBridge(this), "AndroidLink")
         webView.addJavascriptInterface(TimerBridge(this), "AndroidTimer")
+        val ad = BannerAd(
+            this, findViewById<FrameLayout>(R.id.adContainer), AdMobIds.BANNER_UNIT_ID
+        )
+        bannerAd = ad
+        webView.addJavascriptInterface(ad.bridge(), "AndroidAd")
         webView.loadUrl(START_URL)
     }
 
+    override fun onPause() {
+        bannerAd?.pause()
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        bannerAd?.resume()
+    }
+
     override fun onDestroy() {
+        bannerAd?.destroy()
+        bannerAd = null
         webView.destroy()
         super.onDestroy()
     }

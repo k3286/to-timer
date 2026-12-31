@@ -9,10 +9,28 @@ var $ = function (id) { return document.getElementById(id); };
 var els = {
   clock: $('clock'), shot: $('shot'), shotWrap: $('shotWrap'), period: $('period'),
   start: $('btnStart'), possession: $('possession'),
-  shotResetLabel: $('shotResetLabel'), shot14: $('btnShot14'),
+  shotResetLabel: $('shotResetLabel'), shotReset: $('btnShotReset'),
+  shot14: $('btnShot14'), shot14Label: $('shot14Label'),
   toOverlay: $('timeoutOverlay'), toClock: $('toClock'), toTitle: $('toTitle'), toSignal: $('toSignal'),
-  settings: $('settings'), optShot: $('optShot'), optSound: $('optSound'), optVibrate: $('optVibrate')
+  settings: $('settings'), optShot: $('optShot'), optSound: $('optSound'), optVibrate: $('optVibrate'),
+  optPeriodMin: $('optPeriodMin'), optShotSec: $('optShotSec'),
+  optShotResetSec: $('optShotResetSec'), optTimeoutSec: $('optTimeoutSec'),
+  optDispScore: $('optDispScore'), optDispFoul: $('optDispFoul'),
+  optDispPossession: $('optDispPossession'), optDispPeriod: $('optDispPeriod'), optLang: $('optLang')
 };
+
+/* ---- 設定（localStorage に保存して次回も維持） ---- */
+var SETTINGS_KEY = 'toTimerSettings.v1';
+function loadSettings() {
+  try { return L.sanitizeSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY))); }
+  catch (e) { return L.defaultSettings(); }
+}
+var settings = loadSettings();
+function saveSettings() {
+  settings = L.sanitizeSettings(settings);
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) { /* 保存不可でも動く */ }
+}
+function modeCfg() { return settings.modes[state.mode]; }
 var teamEls = ['teamA', 'teamB'].map(function (id) {
   var root = $(id);
   return { root: root, name: root.querySelector('.tname'), score: root.querySelector('.score'),
@@ -60,18 +78,90 @@ function vibrate(ms) {
   else if (navigator.vibrate) navigator.vibrate(ms);
 }
 
+
+/* ---- 言語切替（日本語/英語。設定に保存） ---- */
+var I18N = {
+  ja: { general:'一般', shot:'ショット', foul:'ファウル', toStart:'TO開始', buzzer:'ブザー', hold:'長押し',
+    next:'次の', period:'ピリオド', adjust:'時計修正', reset:'リセット', sec30:'30秒', sec45:'45秒',
+    min1:'1分', qbreak:'Q間 2分', cancel:'キャンセル', settings:'設定', language:'言語 / Language',
+    adjM1:'−1分', adjS10m:'−10秒', adjS1m:'−1秒', adjS1p:'＋1秒', adjS10p:'＋10秒', adjM1p:'＋1分',
+    start:'スタート', stop:'ストップ', possession:'ポゼッション', teamA:'チームA', teamB:'チームB',
+    timeout:'タイムアウト', sec:'秒', teamNamePrompt:'チーム名',
+    resetConfirm:'スコアと時計をリセットしますか？', settingsResetConfirm:'設定を初期に戻しますか？' },
+  en: { general:'General', shot:'SHOT', foul:'Fouls', toStart:'Timeout', buzzer:'Buzzer', hold:'hold',
+    next:'Next', period:'Period', adjust:'Clock adjust', reset:'Reset', sec30:'30s', sec45:'45s',
+    min1:'1 min', qbreak:'Break 2 min', cancel:'Cancel', settings:'Settings', language:'Language / 言語',
+    adjM1:'−1 min', adjS10m:'−10s', adjS1m:'−1s', adjS1p:'+1s', adjS10p:'+10s', adjM1p:'+1 min',
+    start:'START', stop:'STOP', possession:'Possession', teamA:'Team A', teamB:'Team B',
+    timeout:'Timeout', sec:'s', teamNamePrompt:'Team name',
+    resetConfirm:'Reset score and clock?', settingsResetConfirm:'Reset settings to defaults?' }
+};
+function tr(key) { return (I18N[settings.lang] || I18N.ja)[key] || key; }
+function applyLang() {
+  document.documentElement.lang = settings.lang;
+  document.querySelectorAll('[data-i18n]').forEach(function (el) {
+    el.textContent = tr(el.dataset.i18n);
+  });
+  // 設定シート内の見出し・項目（順序で対応）
+  var en = settings.lang === 'en';
+  var h2 = document.querySelectorAll('.sheet h2');
+  var h2en = ['Settings', 'Display', 'Time settings', 'How to use', 'Ads'];
+  var h2ja = ['設定', '表示のカスタマイズ', '時間設定', '使い方', '広告'];
+  h2.forEach(function (el, i) { if (h2en[i]) el.textContent = en ? h2en[i] : h2ja[i]; });
+  var labels = document.querySelectorAll('.sheet label');
+  var labEn = [null, 'Use shot clock', 'Score / team names', 'Fouls / timeouts', 'Possession', 'Period',
+    'Buzzer sound', 'Vibration', 'Period time (min)', 'Shot clock (sec)', 'Shot reset (sec)', 'Timeout (sec)'];
+  labels.forEach(function (el, i) {
+    if (!labEn[i]) return;
+    var done = false;
+    el.childNodes.forEach(function (n) {
+      if (done || n.nodeType !== 3 || !n.textContent.trim()) return;
+      if (!n._ja) n._ja = n.textContent.trim();
+      n.textContent = ' ' + (en ? labEn[i] : n._ja) + ' ';
+      done = true;
+    });
+  });
+  $('btnTimerOnly').textContent = en ? 'Timer only' : 'タイマーのみにする';
+  $('btnShowAll').textContent = en ? 'Show all' : '全部表示に戻す';
+  $('btnSettingsReset').textContent = en ? 'Reset settings' : '設定を初期に戻す';
+  $('btnSettingsClose').textContent = en ? 'Close' : '閉じる';
+  $('linkFeedback').textContent = en ? 'Send feedback' : 'フィードバックを送る';
+  $('linkPrivacy').textContent = en ? 'Privacy policy' : 'プライバシーポリシー';
+  document.querySelectorAll('.sheet .hint, .sheet p[data-en]').forEach(function (el) {
+    if (!el.dataset.ja) el.dataset.ja = el.textContent;
+    el.textContent = en ? (el.dataset.en || el.textContent) : el.dataset.ja;
+  });
+  els.shotResetLabel.textContent = modeCfg().shotSec + tr('sec');
+  els.shot14Label.textContent = modeCfg().shotResetSec + tr('sec');
+  shown = {};
+  render();
+}
+
 /* ---- 表示 ---- */
+function applyDisplay() {
+  var d = settings.display;
+  document.body.classList.toggle('hide-score', !d.score);
+  document.body.classList.toggle('hide-foul', !d.foul);
+  document.body.classList.toggle('hide-possession', !d.possession);
+  document.body.classList.toggle('hide-period', !d.period);
+  document.body.classList.toggle('timer-only',
+    !d.score && !d.foul && !d.possession && !d.period && !state.shotVisible);
+}
 function render() {
+  applyDisplay();
   setText('clock', els.clock, L.formatClock(state.clockMs));
   els.clock.classList.toggle('low', state.clockMs <= 60000);
   setText('shot', els.shot, L.formatShot(state.shotMs));
   els.shot.classList.toggle('low', state.shotMs <= 5000);
   els.shotWrap.style.display = state.shotVisible ? '' : 'none';
+  // ショットを使わない設定では、リセットボタンも含めて一切出さない
+  els.shotReset.style.display = state.shotVisible ? '' : 'none';
+  els.shot14.style.display = state.shotVisible && state.mode !== 'x3' ? '' : 'none';
   setText('period', els.period, L.periodLabel(state.mode, state.period));
-  setText('start', els.start, state.running ? 'ストップ' : 'スタート');
+  setText('start', els.start, state.running ? tr('stop') : tr('start'));
   els.start.classList.toggle('running', state.running);
   els.possession.className = state.possession;
-  setText('poss', els.possession, state.possession === 'left' ? '◀ ポゼッション' : 'ポゼッション ▶');
+  setText('poss', els.possession, state.possession === 'left' ? '◀ ' + tr('possession') : tr('possession') + ' ▶');
   for (var i = 0; i < 2; i++) {
     var t = state.teams[i], e = teamEls[i];
     setText('name' + i, e.name, t.name);
@@ -142,19 +232,19 @@ function resetShot(sec) { state.shotMs = sec * 1000; render(); }
 
 function setMode(key) {
   state.mode = key;
-  var m = L.mode(key);
-  state.period = 1; state.clockMs = m.periodSec * 1000; state.shotMs = m.shotSec * 1000;
-  state.shotVisible = m.shotDefaultVisible;
-  els.optShot.checked = state.shotVisible;
-  els.shotResetLabel.textContent = m.shotSec + '秒';
-  els.shot14.style.display = key === 'x3' ? 'none' : '';
+  var cfg = modeCfg();
+  state.period = 1; state.clockMs = cfg.periodSec * 1000; state.shotMs = cfg.shotSec * 1000;
+  state.shotVisible = cfg.shotEnabled;
+  els.shotResetLabel.textContent = cfg.shotSec + tr('sec');
+  els.shot14Label.textContent = cfg.shotResetSec + tr('sec');
+  syncSettingsUi();
   document.querySelectorAll('.modes button').forEach(function (b) {
     b.classList.toggle('on', b.dataset.mode === key);
   });
   stopClock(); buildScoreButtons(); render();
 }
 function resetAll() {
-  if (!confirm('スコアと時計をリセットしますか？')) return;
+  if (!confirm(tr('resetConfirm'))) return;
   state.teams.forEach(function (t) { t.score = 0; t.fouls = 0; t.tos = 0; });
   setMode(state.mode);
 }
@@ -162,13 +252,14 @@ function resetAll() {
 /* ---- タイムアウト ---- */
 function startTimeout(teamIdx) {
   stopClock();
-  state.timeout = { active: true, ms: 60000, signals: L.timeoutSignals(60000), nextSignal: 0, team: teamIdx };
+  var ms = settings.timeoutSec * 1000;
+  state.timeout = { active: true, ms: ms, signals: L.timeoutSignals(ms), nextSignal: 0, team: teamIdx };
   setText('toSignal', els.toSignal, '');
   if (teamIdx >= 0) state.teams[teamIdx].tos++;
-  els.toTitle.textContent = teamIdx >= 0 ? state.teams[teamIdx].name + ' タイムアウト' : 'タイムアウト';
+  els.toTitle.textContent = teamIdx >= 0 ? state.teams[teamIdx].name + ' ' + tr('timeout') : tr('timeout');
   els.toOverlay.hidden = false;
   document.querySelectorAll('[data-to]').forEach(function (b) {
-    b.classList.toggle('on', b.dataset.to === '60');
+    b.classList.toggle('on', Number(b.dataset.to) === settings.timeoutSec);
   });
   render(); ensureLoop();
 }
@@ -183,12 +274,12 @@ document.querySelectorAll('.modes button').forEach(function (b) {
   b.addEventListener('click', function () { setMode(b.dataset.mode); });
 });
 els.start.addEventListener('click', function () { state.running ? stopClock() : startClock(); });
-$('btnShotReset').addEventListener('click', function () { resetShot(L.mode(state.mode).shotSec); });
-els.shot14.addEventListener('click', function () { resetShot(L.mode(state.mode).shotResetSec); });
+$('btnShotReset').addEventListener('click', function () { if (state.shotVisible) resetShot(modeCfg().shotSec); });
+els.shot14.addEventListener('click', function () { if (state.shotVisible) resetShot(modeCfg().shotResetSec); });
 $('btnPeriod').addEventListener('click', function () {
   stopClock(); state.period++;
-  var m = L.mode(state.mode);
-  state.clockMs = m.periodSec * 1000; state.shotMs = m.shotSec * 1000;
+  var cfg = modeCfg();
+  state.clockMs = cfg.periodSec * 1000; state.shotMs = cfg.shotSec * 1000;
   state.teams.forEach(function (t) { t.fouls = 0; });
   render();
 });
@@ -211,7 +302,7 @@ teamEls.forEach(function (e, idx) {
     b.addEventListener('click', function () {
       var act = b.dataset.act, t = state.teams[idx];
       if (act === 'name') {
-        var name = prompt('チーム名', t.name);
+        var name = prompt(tr('teamNamePrompt'), t.name);
         if (name && name.trim()) t.name = name.trim().slice(0, 12);
       } else if (act === 'foul+') t.fouls = Math.min(99, t.fouls + 1);
       else if (act === 'foul-') t.fouls = Math.max(0, t.fouls - 1);
@@ -233,9 +324,97 @@ document.querySelectorAll('[data-to]').forEach(function (b) {
 $('btnToCancel').addEventListener('click', endTimeout);
 
 /* ---- 設定 ---- */
-$('btnSettings').addEventListener('click', function () { els.settings.hidden = false; });
-$('btnSettingsClose').addEventListener('click', function () { els.settings.hidden = true; });
-els.optShot.addEventListener('change', function () { state.shotVisible = els.optShot.checked; render(); });
+/* 広告は設定画面の下部だけ。表示判定は JS が行い、ネイティブ側の
+   バナー枠へ window.AndroidAd.setBannerVisible で通知する（既存アプリと同じ方式）。
+   メインのタイマー画面では決して出さない。 */
+function setAdVisible(visible) {
+  if (window.AndroidAd && AndroidAd.setBannerVisible) {
+    try { AndroidAd.setBannerVisible(visible); } catch (e) { /* 広告なしでも動く */ }
+  }
+}
+function syncSettingsUi() {
+  var cfg = modeCfg();
+  els.optShot.checked = cfg.shotEnabled;
+  els.optSound.checked = settings.sound;
+  els.optVibrate.checked = settings.vibrate;
+  els.optPeriodMin.value = cfg.periodSec / 60;
+  els.optShotSec.value = cfg.shotSec;
+  els.optShotResetSec.value = cfg.shotResetSec;
+  els.optTimeoutSec.value = settings.timeoutSec;
+  els.optDispScore.checked = settings.display.score;
+  els.optDispFoul.checked = settings.display.foul;
+  els.optDispPossession.checked = settings.display.possession;
+  els.optDispPeriod.checked = settings.display.period;
+  els.optLang.value = settings.lang;
+}
+function openSettings() { syncSettingsUi(); els.settings.hidden = false; setAdVisible(true); }
+function closeSettings() { els.settings.hidden = true; setAdVisible(false); }
+$('btnSettings').addEventListener('click', openSettings);
+$('btnSettingsClose').addEventListener('click', closeSettings);
+els.optShot.addEventListener('change', function () {
+  modeCfg().shotEnabled = els.optShot.checked;
+  state.shotVisible = els.optShot.checked;
+  if (state.shotVisible) state.shotMs = modeCfg().shotSec * 1000;
+  saveSettings(); render();
+});
+els.optSound.addEventListener('change', function () { settings.sound = els.optSound.checked; saveSettings(); });
+els.optVibrate.addEventListener('change', function () { settings.vibrate = els.optVibrate.checked; saveSettings(); });
+els.optPeriodMin.addEventListener('change', function () {
+  modeCfg().periodSec = Number(els.optPeriodMin.value) * 60;
+  saveSettings(); syncSettingsUi();
+  if (!state.running) { state.clockMs = modeCfg().periodSec * 1000; render(); }
+});
+els.optShotSec.addEventListener('change', function () {
+  modeCfg().shotSec = Number(els.optShotSec.value);
+  saveSettings(); syncSettingsUi();
+  els.shotResetLabel.textContent = modeCfg().shotSec + tr('sec');
+  if (!state.running) { state.shotMs = modeCfg().shotSec * 1000; render(); }
+});
+els.optShotResetSec.addEventListener('change', function () {
+  modeCfg().shotResetSec = Number(els.optShotResetSec.value);
+  saveSettings(); syncSettingsUi();
+  els.shot14Label.textContent = modeCfg().shotResetSec + tr('sec');
+});
+els.optTimeoutSec.addEventListener('change', function () {
+  settings.timeoutSec = Number(els.optTimeoutSec.value);
+  saveSettings(); syncSettingsUi();
+});
+[['optDispScore', 'score'], ['optDispFoul', 'foul'],
+ ['optDispPossession', 'possession'], ['optDispPeriod', 'period']].forEach(function (pair) {
+  els[pair[0]].addEventListener('change', function () {
+    settings.display[pair[1]] = els[pair[0]].checked;
+    saveSettings(); render();
+  });
+});
+els.optLang.addEventListener('change', function () {
+  settings.lang = els.optLang.value;
+  // 既定のチーム名は言語に合わせる（変更済みの名前はそのまま）
+  state.teams.forEach(function (tm, i) {
+    if (tm.name === 'チームA' || tm.name === 'Team A') tm.name = tr('teamA');
+    if (tm.name === 'チームB' || tm.name === 'Team B') tm.name = tr('teamB');
+  });
+  saveSettings(); applyLang();
+});
+$('btnTimerOnly').addEventListener('click', function () {
+  settings.display = { score: false, foul: false, possession: false, period: false };
+  Object.keys(settings.modes).forEach(function (k) { settings.modes[k].shotEnabled = false; });
+  state.shotVisible = false;
+  saveSettings(); syncSettingsUi(); render();
+});
+$('btnShowAll').addEventListener('click', function () {
+  settings.display = { score: true, foul: true, possession: true, period: true };
+  var def = L.defaultSettings();
+  Object.keys(settings.modes).forEach(function (k) {
+    settings.modes[k].shotEnabled = def.modes[k].shotEnabled;
+  });
+  state.shotVisible = modeCfg().shotEnabled;
+  saveSettings(); syncSettingsUi(); render();
+});
+$('btnSettingsReset').addEventListener('click', function () {
+  if (!confirm(tr('settingsResetConfirm'))) return;
+  settings = L.defaultSettings(); saveSettings();
+  setMode(state.mode); syncSettingsUi();
+});
 $('verName').textContent = APP_VERSION;
 function openExternal(url) {
   if (window.AndroidLink && AndroidLink.open) AndroidLink.open(url);
@@ -250,17 +429,20 @@ $('linkPrivacy').addEventListener('click', function (e) {
   openExternal('https://k3286.github.io/to-timer/privacy-policy.html');
 });
 window.__handleBack = function () {
-  if (!els.settings.hidden) { els.settings.hidden = true; return true; }
+  if (!els.settings.hidden) { closeSettings(); return true; }
   if (state.timeout.active) { endTimeout(); return true; }
   return false;
 };
 document.addEventListener('keydown', function (e) {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   if (e.code === 'Space') { e.preventDefault(); state.running ? stopClock() : startClock(); }
-  else if (e.key === 'r' || e.key === 'R') resetShot(L.mode(state.mode).shotSec);
-  else if (e.key === 'f' || e.key === 'F') resetShot(L.mode(state.mode).shotResetSec);
+  else if ((e.key === 'r' || e.key === 'R') && state.shotVisible) resetShot(modeCfg().shotSec);
+  else if ((e.key === 'f' || e.key === 'F') && state.shotVisible) resetShot(modeCfg().shotResetSec);
 });
-window.__toTimer = { state: state, setMode: setMode, startClock: startClock, stopClock: stopClock, startTimeout: startTimeout };
+window.__toTimer = { state: state, setMode: setMode, startClock: startClock, stopClock: stopClock, startTimeout: startTimeout,
+                     getSettings: function () { return settings; } };
 setMode('general');
+applyLang();
 
 /* 起動時の更新確認（他アプリと同じ方式。version.json は公開後に上げる） */
 (function checkUpdate() {

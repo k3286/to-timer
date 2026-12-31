@@ -42,7 +42,45 @@
     ev.push({ atMs: 0, label: 'ブザー', buzzerMs: 1500 });
     return ev;
   }
-  var api = { MODES: MODES, mode: mode, formatClock: formatClock, formatShot: formatShot, clampScore: clampScore, periodLabel: periodLabel, timeoutSignals: timeoutSignals };
+  // 設定（localStorage 保存。モードごとの時間・ショット利用＋共通の音/バイブ/TO時間）
+  function defaultSettings() {
+    var s = { lang: 'ja', sound: true, vibrate: true, timeoutSec: 60, modes: {},
+              display: { score: true, foul: true, possession: true, period: true } };
+    Object.keys(MODES).forEach(function (k) {
+      var m = MODES[k];
+      s.modes[k] = { shotEnabled: m.shotDefaultVisible, periodSec: m.periodSec,
+                     shotSec: m.shotSec, shotResetSec: m.shotResetSec };
+    });
+    return s;
+  }
+  function clampNum(v, lo, hi, fallback) {
+    v = Number(v);
+    return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fallback;
+  }
+  // 保存値が壊れていても初期値で安全に動くよう、範囲内に丸めて返す
+  function sanitizeSettings(raw) {
+    var s = defaultSettings();
+    if (!raw || typeof raw !== 'object') return s;
+    if (raw.lang === 'en' || raw.lang === 'ja') s.lang = raw.lang;
+    if (typeof raw.sound === 'boolean') s.sound = raw.sound;
+    if (typeof raw.vibrate === 'boolean') s.vibrate = raw.vibrate;
+    s.timeoutSec = Math.round(clampNum(raw.timeoutSec, 10, 600, s.timeoutSec));
+    if (raw.display && typeof raw.display === 'object') {
+      ['score', 'foul', 'possession', 'period'].forEach(function (k) {
+        if (typeof raw.display[k] === 'boolean') s.display[k] = raw.display[k];
+      });
+    }
+    Object.keys(MODES).forEach(function (k) {
+      var r = raw.modes && raw.modes[k];
+      if (!r || typeof r !== 'object') return;
+      if (typeof r.shotEnabled === 'boolean') s.modes[k].shotEnabled = r.shotEnabled;
+      s.modes[k].periodSec = clampNum(r.periodSec, 60, 1800, s.modes[k].periodSec);
+      s.modes[k].shotSec = Math.round(clampNum(r.shotSec, 5, 60, s.modes[k].shotSec));
+      s.modes[k].shotResetSec = Math.round(clampNum(r.shotResetSec, 3, 60, s.modes[k].shotResetSec));
+    });
+    return s;
+  }
+  var api = { MODES: MODES, mode: mode, formatClock: formatClock, formatShot: formatShot, clampScore: clampScore, periodLabel: periodLabel, timeoutSignals: timeoutSignals, defaultSettings: defaultSettings, sanitizeSettings: sanitizeSettings };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.TOTimerLogic = api;
 })(typeof window !== 'undefined' ? window : globalThis);
