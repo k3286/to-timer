@@ -12,7 +12,9 @@
 - 黒ベースの金属調デザイン（得点はゴールド、ショットクロックはカッパー、スタートはプラチナプレート）
 - 無料で、バナー広告は設定画面の下部にだけ表示します（メインのタイマー画面には出しません）
 
-現在のバージョン：v1.0（versionCode 1、内部テスト用・未公開）
+現在のバージョン：v1.0（versionCode 1、Google Play 公開中）
+
+- Google Play：https://play.google.com/store/apps/details?id=jp.k3286.totimer
 
 開発：バスケおっさん（hoops_ossan）
 
