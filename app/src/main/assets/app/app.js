@@ -1,9 +1,9 @@
 'use strict';
-/* バスケ TOタイマー v1.0
+/* バスケ TOタイマー v1.1
    効率: 実行中のみ requestAnimationFrame、時刻は performance.now() 基準で
    ドリフトなし。DOM更新は表示文字列が変わったときだけ（毎フレーム生成なし）。 */
-var APP_VERSION = '1.0';
-var APP_VERSION_CODE = 1;
+var APP_VERSION = '1.1';
+var APP_VERSION_CODE = 2;
 var L = window.TOTimerLogic;
 var $ = function (id) { return document.getElementById(id); };
 var els = {
@@ -82,14 +82,14 @@ function vibrate(ms) {
 /* ---- 言語切替（日本語/英語。設定に保存） ---- */
 var I18N = {
   ja: { general:'一般', shot:'ショット', foul:'ファウル', toStart:'TO開始', buzzer:'ブザー', hold:'長押し',
-    next:'次の', period:'ピリオド', adjust:'時計修正', reset:'リセット', sec30:'30秒', sec45:'45秒',
+    next:'次の', period:'ピリオド', adjust:'時計修正', shotAdjust:'ショット修正', reset:'リセット', sec30:'30秒', sec45:'45秒',
     min1:'1分', qbreak:'Q間 2分', cancel:'キャンセル', settings:'設定', language:'言語 / Language',
     adjM1:'−1分', adjS10m:'−10秒', adjS1m:'−1秒', adjS1p:'＋1秒', adjS10p:'＋10秒', adjM1p:'＋1分',
-    start:'スタート', stop:'ストップ', possession:'ポゼッション', teamA:'チームA', teamB:'チームB',
+    start:'START', stop:'STOP', possession:'ポゼッション', teamA:'チームA', teamB:'チームB',
     timeout:'タイムアウト', sec:'秒', teamNamePrompt:'チーム名',
     resetConfirm:'スコアと時計をリセットしますか？', settingsResetConfirm:'設定を初期に戻しますか？' },
   en: { general:'General', shot:'SHOT', foul:'Fouls', toStart:'Timeout', buzzer:'Buzzer', hold:'hold',
-    next:'Next', period:'Period', adjust:'Clock adjust', reset:'Reset', sec30:'30s', sec45:'45s',
+    next:'Next', period:'Period', adjust:'Clock adjust', shotAdjust:'Shot clock adjust', reset:'Reset', sec30:'30s', sec45:'45s',
     min1:'1 min', qbreak:'Break 2 min', cancel:'Cancel', settings:'Settings', language:'Language / 言語',
     adjM1:'−1 min', adjS10m:'−10s', adjS1m:'−1s', adjS1p:'+1s', adjS10p:'+10s', adjM1p:'+1 min',
     start:'START', stop:'STOP', possession:'Possession', teamA:'Team A', teamB:'Team B',
@@ -105,8 +105,8 @@ function applyLang() {
   // 設定シート内の見出し・項目（順序で対応）
   var en = settings.lang === 'en';
   var h2 = document.querySelectorAll('.sheet h2');
-  var h2en = ['Settings', 'Display', 'Time settings', 'How to use', 'Ads'];
-  var h2ja = ['設定', '表示のカスタマイズ', '時間設定', '使い方', '広告'];
+  var h2en = ['Settings', 'Display', 'Time settings', 'How to use', 'Ads', 'App info'];
+  var h2ja = ['設定', '表示のカスタマイズ', '時間設定', '使い方', '広告', 'アプリ情報'];
   h2.forEach(function (el, i) { if (h2en[i]) el.textContent = en ? h2en[i] : h2ja[i]; });
   var labels = document.querySelectorAll('.sheet label');
   var labEn = [null, 'Use shot clock', 'Score / team names', 'Fouls / timeouts', 'Possession', 'Period',
@@ -125,8 +125,12 @@ function applyLang() {
   $('btnShowAll').textContent = en ? 'Show all' : '全部表示に戻す';
   $('btnSettingsReset').textContent = en ? 'Reset settings' : '設定を初期に戻す';
   $('btnSettingsClose').textContent = en ? 'Close' : '閉じる';
-  $('linkFeedback').textContent = en ? 'Send feedback' : 'フィードバックを送る';
-  $('linkPrivacy').textContent = en ? 'Privacy policy' : 'プライバシーポリシー';
+  var infoEn = ['How to use (help)', 'Privacy policy', 'Send feedback', 'Check for updates'];
+  var infoJa = ['使い方（ヘルプ）', 'プライバシーポリシー', 'フィードバックを送る', '更新を確認する'];
+  ['linkHelp', 'linkPrivacy', 'linkFeedback', 'btnCheckUpdate'].forEach(function (id, i) {
+    $(id).firstElementChild.textContent = en ? infoEn[i] : infoJa[i];
+  });
+  $('verLabel').textContent = en ? 'Version' : 'バージョン';
   document.querySelectorAll('.sheet .hint, .sheet p[data-en]').forEach(function (el) {
     if (!el.dataset.ja) el.dataset.ja = el.textContent;
     el.textContent = en ? (el.dataset.en || el.textContent) : el.dataset.ja;
@@ -154,6 +158,9 @@ function render() {
   setText('shot', els.shot, L.formatShot(state.shotMs));
   els.shot.classList.toggle('low', state.shotMs <= 5000);
   els.shotWrap.style.display = state.shotVisible ? '' : 'none';
+  document.querySelectorAll('[data-shotadj], #shotAdjustLabel').forEach(function (el) {
+    el.style.display = state.shotVisible ? '' : 'none';
+  });
   // ショットを使わない設定では、リセットボタンも含めて一切出さない
   els.shotReset.style.display = state.shotVisible ? '' : 'none';
   els.shot14.style.display = state.shotVisible && state.mode !== 'x3' ? '' : 'none';
@@ -229,6 +236,11 @@ function startClock() {
 }
 function stopClock() { state.running = false; render(); }
 function resetShot(sec) { state.shotMs = sec * 1000; render(); }
+/* ショットクロック訂正（0〜60秒に収める） */
+function adjustShot(deltaMs) {
+  if (!state.shotVisible) return;
+  state.shotMs = Math.min(60000, Math.max(0, state.shotMs + deltaMs)); render();
+}
 
 function setMode(key) {
   state.mode = key;
@@ -288,6 +300,30 @@ document.querySelectorAll('[data-adj]').forEach(function (b) {
   b.addEventListener('click', function () {
     state.clockMs = Math.max(0, state.clockMs + Number(b.dataset.adj)); render();
   });
+});
+document.querySelectorAll('[data-shotadj]').forEach(function (b) {
+  b.addEventListener('click', function () { adjustShot(Number(b.dataset.shotadj)); });
+});
+/* ゲームクロック表示タップで「分:秒」を直接訂正（例 4:18。秒だけの入力も可） */
+els.clock.addEventListener('click', function () {
+  var en = settings.lang === 'en';
+  var cur = Math.ceil(state.clockMs / 1000);
+  var curStr = Math.floor(cur / 60) + ':' + ('0' + (cur % 60)).slice(-2);
+  var v = prompt(en ? 'Game clock (min:sec)' : 'ゲームクロック（分:秒）', curStr);
+  if (v === null) return;
+  var m = String(v).trim().match(/^(?:(\d+)[:：])?(\d{1,2}(?:\.\d+)?)$/);
+  if (!m) return;
+  var sec = (m[1] ? Number(m[1]) * 60 : 0) + Number(m[2]);
+  state.clockMs = Math.min(3600000, Math.max(0, sec * 1000)); render();
+});
+/* ショット表示タップで秒数を直接訂正 */
+els.shotWrap.addEventListener('click', function () {
+  if (!state.shotVisible) return;
+  var en = settings.lang === 'en';
+  var v = prompt(en ? 'Shot clock (seconds)' : 'ショットクロック（秒）', String(Math.ceil(state.shotMs / 1000)));
+  if (v === null) return;
+  var sec = parseFloat(v);
+  if (isFinite(sec)) { state.shotMs = Math.min(60000, Math.max(0, sec * 1000)); render(); }
 });
 els.possession.addEventListener('click', function () {
   state.possession = state.possession === 'left' ? 'right' : 'left'; render();
@@ -415,18 +451,16 @@ $('btnSettingsReset').addEventListener('click', function () {
   settings = L.defaultSettings(); saveSettings();
   setMode(state.mode); syncSettingsUi();
 });
-$('verName').textContent = APP_VERSION;
+$('settingsVersion').textContent = APP_VERSION;
 function openExternal(url) {
   if (window.AndroidLink && AndroidLink.open) AndroidLink.open(url);
   else window.open(url, '_blank');
 }
-$('linkFeedback').addEventListener('click', function (e) {
-  e.preventDefault();
-  openExternal('https://docs.google.com/forms/d/e/1FAIpQLSdjpb5M2tBvlSvaW4_9JNNCQXbIRAhSEvvzs9u5tfqqeKmGqQ/viewform');
-});
-$('linkPrivacy').addEventListener('click', function (e) {
-  e.preventDefault();
-  openExternal('https://k3286.github.io/to-timer/privacy-policy.html');
+[['linkHelp', 'https://k3286.github.io/to-timer/help.html'],
+ ['linkPrivacy', 'https://k3286.github.io/to-timer/privacy-policy.html'],
+ ['linkFeedback', 'https://docs.google.com/forms/d/e/1FAIpQLSdjpb5M2tBvlSvaW4_9JNNCQXbIRAhSEvvzs9u5tfqqeKmGqQ/viewform']
+].forEach(function (pair) {
+  $(pair[0]).addEventListener('click', function () { openExternal(pair[1]); });
 });
 window.__handleBack = function () {
   if (!els.settings.hidden) { closeSettings(); return true; }
@@ -440,18 +474,37 @@ document.addEventListener('keydown', function (e) {
   else if ((e.key === 'f' || e.key === 'F') && state.shotVisible) resetShot(modeCfg().shotResetSec);
 });
 window.__toTimer = { state: state, setMode: setMode, startClock: startClock, stopClock: stopClock, startTimeout: startTimeout,
-                     getSettings: function () { return settings; } };
+                     getSettings: function () { return settings; }, adjustShot: adjustShot };
 setMode('general');
 applyLang();
 
-/* 起動時の更新確認（他アプリと同じ方式。version.json は公開後に上げる） */
-(function checkUpdate() {
-  fetch('https://k3286.github.io/to-timer/version.json', { cache: 'no-store' })
+/* 更新確認（既存アプリと同じ方式。version.json は公開後に上げる） */
+var updateChecking = false;
+function checkForUpdate(manual) {
+  if (updateChecking) return;
+  updateChecking = true;
+  var en = settings.lang === 'en';
+  function status(msg) { if (manual) $('updateCheckStatus').textContent = msg; }
+  if (manual) status(en ? 'Checking…' : '確認しています…');
+  fetch('https://k3286.github.io/to-timer/version.json?t=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (v) {
-      if (v && v.versionCode > APP_VERSION_CODE && confirm('新しいバージョン v' + v.versionName + ' があります。Playで更新しますか？')) {
+      updateChecking = false;
+      if (!v || typeof v.versionCode !== 'number') { status(en ? 'Could not check for updates.' : '更新を確認できませんでした。'); return; }
+      if (v.versionCode <= APP_VERSION_CODE) {
+        status(en ? 'You have the latest version (version ' + APP_VERSION + ').' : '最新版です（バージョン ' + APP_VERSION + '）。');
+        return;
+      }
+      status(en ? 'Version ' + (v.versionName || '') + ' is available.' : '新しい版 ' + (v.versionName || '') + ' があります。');
+      if (confirm(en ? 'Version ' + v.versionName + ' is available. Update on Google Play?'
+                     : '新しい版 ' + v.versionName + ' があります。Playで更新しますか？')) {
         openExternal('https://play.google.com/store/apps/details?id=jp.k3286.totimer');
       }
     })
-    .catch(function () { /* オフラインでもタイマーは使える */ });
-})();
+    .catch(function () {
+      updateChecking = false;
+      status(en ? 'Could not check for updates. Check your connection.' : '更新を確認できませんでした。通信環境をご確認ください。');
+    });
+}
+$('btnCheckUpdate').addEventListener('click', function () { checkForUpdate(true); });
+checkForUpdate(false);

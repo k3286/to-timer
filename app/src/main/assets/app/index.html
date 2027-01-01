@@ -70,11 +70,14 @@
     <button data-adj="-60000" data-i18n="adjM1">−1分</button><button data-adj="-10000" data-i18n="adjS10m">−10秒</button><button data-adj="-1000" data-i18n="adjS1m">−1秒</button>
     <button data-adj="1000" data-i18n="adjS1p">＋1秒</button><button data-adj="10000" data-i18n="adjS10p">＋10秒</button><button data-adj="60000" data-i18n="adjM1p">＋1分</button>
     <button id="btnReset" data-i18n="reset">リセット</button>
+    <span data-i18n="shotAdjust" id="shotAdjustLabel">ショット修正</span>
+    <button data-shotadj="-5000">−5秒</button><button data-shotadj="-1000">−1秒</button>
+    <button data-shotadj="1000">＋1秒</button><button data-shotadj="5000">＋5秒</button>
   </section>
 </main>
 
 <footer>
-  <button id="btnStart">スタート</button>
+  <button id="btnStart">START</button>
 </footer>
 
 <div id="timeoutOverlay" hidden>
@@ -102,7 +105,7 @@
     <label><input type="checkbox" id="optDispPeriod" checked> ピリオド</label>
     <button id="btnTimerOnly">タイマーのみにする</button>
     <button id="btnShowAll">全部表示に戻す</button>
-    <p class="hint" data-en="Timer only hides score, fouls, shot clock, possession and period, leaving just the clock and start/stop.">「タイマーのみ」にすると、スコア・ファウル・ショットクロック・ポゼッション・ピリオドをすべて消して、時計とスタート／ストップだけにできます。</p>
+    <p class="hint" data-en="Timer only hides score, fouls, shot clock, possession and period, leaving just the clock and start/stop.">「タイマーのみ」にすると、スコア・ファウル・ショットクロック・ポゼッション・ピリオドをすべて消して、時計とSTART／STOPだけにできます。</p>
     <label><input type="checkbox" id="optSound" checked> ブザー音</label>
     <label><input type="checkbox" id="optVibrate" checked> バイブレーション</label>
     <h2>時間設定</h2>
@@ -113,12 +116,19 @@
     <p class="hint" data-en="Period and shot times are remembered per mode (U12 / General / 3x3). Settings are saved on this device.">ピリオド時間とショット秒数はモード（U12／一般／3x3）ごとに覚えます。設定はこの端末に保存され、次回もそのまま使えます。</p>
     <button id="btnSettingsReset">設定を初期に戻す</button>
     <h2>使い方</h2>
-    <p data-en="Choose a mode (U12 6 min / General 10 min / 3x3 10 min, 12s shot) and run the clock with the big start/stop button. Score, team fouls, timeouts and possession can be tracked too. Hold the buzzer button to sound it.">モード（U12 6分／一般 10分／3x3 10分・ショット12秒）を選び、大きなスタート／ストップで時計を動かします。得点・チームファウル・タイムアウト回数・ポゼッションも一緒に記録できます。ブザーは長押しで鳴ります。タイムアウトの合図は、x分前、1分前は半分（1/2）、30秒前は1/4、15秒前はノータイムで合図なし、10秒前からカウントダウン、0でブザーです。</p>
+    <p data-en="Choose a mode (U12 6 min / General 10 min / 3x3 10 min, 12s shot) and run the clock with the big start/stop button. Score, team fouls, timeouts and possession can be tracked too. Hold the buzzer button to sound it.">モード（U12 6分／一般 10分／3x3 10分・ショット12秒）を選び、大きなSTART／STOPで時計を動かします。得点・チームファウル・タイムアウト回数・ポゼッションも一緒に記録できます。ブザーは長押しで鳴ります。タイムアウトの合図は、x分前、1分前は半分（1/2）、30秒前は1/4、15秒前はノータイムで合図なし、10秒前からカウントダウン、0でブザーです。</p>
     <h2>広告</h2>
     <p class="hint" data-en="This app is free. A banner ad is shown only at the bottom of this settings screen, never on the main timer screen.">本アプリは無料で、この設定画面の下部にだけバナー広告を表示します。メインのタイマー画面には広告を出しません。</p>
-    <p class="ver">バスケ TOタイマー v<span id="verName"></span></p>
-    <p><a href="#" id="linkFeedback">フィードバックを送る</a></p>
-    <p><a href="#" id="linkPrivacy">プライバシーポリシー</a></p>
+    <h2>アプリ情報</h2>
+    <div class="info-list">
+      <div class="info-row"><span id="verLabel">バージョン</span><span class="info-val" id="settingsVersion"></span></div>
+      <button type="button" class="info-row info-link" id="linkHelp"><span>使い方（ヘルプ）</span><span class="info-chev">›</span></button>
+      <button type="button" class="info-row info-link" id="linkPrivacy"><span>プライバシーポリシー</span><span class="info-chev">›</span></button>
+      <button type="button" class="info-row info-link" id="linkFeedback"><span>フィードバックを送る</span><span class="info-chev">›</span></button>
+      <button type="button" class="info-row info-link" id="btnCheckUpdate"><span>更新を確認する</span><span class="info-chev">›</span></button>
+    </div>
+    <p class="hint" id="updateCheckStatus"></p>
+    <p class="hint" data-en="Links open in your browser. Send comments, bugs and requests via feedback.">リンクはブラウザで開きます。感想・不具合・ご要望は「フィードバックを送る」からどうぞ。</p>
     <button id="btnSettingsClose">閉じる</button>
   </div>
 </div>

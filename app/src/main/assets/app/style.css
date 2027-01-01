@@ -120,9 +120,12 @@ main { flex: 1; overflow-y: auto; padding: 12px 14px 10px; }
 #btnReset { color: #e5a9a0; border-color: #66423c; }
 
 footer { padding: 4px 14px 16px; }
-#btnStart { width: 100%; min-height: 82px; border-radius: 14px; font-size: 30px; font-weight: 600;
-  letter-spacing: .5em; text-indent: .5em; background: var(--plate); color: var(--plate-tx);
-  border-color: var(--acc2); box-shadow: inset 0 1px 0 #fff, 0 10px 24px #000; }
+#btnStart { width: 100%; min-height: 82px; border-radius: 14px; font-size: 32px; font-weight: 700;
+  font-style: italic; letter-spacing: .42em; text-indent: .42em; background: var(--plate); color: var(--plate-tx);
+  border-color: var(--acc2); box-shadow: inset 0 1px 0 #fff, inset 0 -14px 24px #00000022, 0 10px 24px #000;
+  text-shadow: 0 1px 0 #ffffffcc; }
+#btnStart::before { content: '▶'; font-style: normal; font-size: .55em; vertical-align: .18em; margin-right: .5em; letter-spacing: 0; }
+#btnStart.running::before { content: '■'; }
 #btnStart.running { background: linear-gradient(165deg, #3a3f45, #14171b 60%, #262c33);
   color: #fff; border-color: var(--shot); box-shadow: inset 0 1px 0 #ffffff33, 0 10px 24px #000; }
 
@@ -183,3 +186,30 @@ body.timer-only #clock { font-size: clamp(90px, 24vw, 220px); }
   .sub-row button { min-width: 38px; padding: 0 4px; }
   #btnStart { font-size: 26px; min-height: 76px; }
 }
+
+/* アプリ情報（既存アプリと同じ並び・表記） */
+.info-list{border-top:1px solid rgba(255,255,255,.14)}
+.info-row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 4px;border-bottom:1px solid rgba(255,255,255,.14);background:none;color:inherit;font:inherit;text-align:left}
+button.info-row{cursor:pointer}
+.info-val{opacity:.85}
+.info-chev{opacity:.6}
+
+/* 全体スタイリッシュ仕上げ（v1.1）: 斜めの光・金カッパーの細線・数字のグラデーション。
+   画像素材なし、静的な影のみで描画負荷は増やさない。 */
+.brand { font-style: italic; letter-spacing: .68em; text-indent: .68em; }
+.hairline { background: linear-gradient(90deg, transparent, var(--shot) 28%, #ffffffdd 50%, var(--score) 72%, transparent); }
+.modes button { font-style: italic; letter-spacing: .2em; }
+.teams { border-radius: 26px; }
+.teams::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--score) 35%, var(--shot) 65%, transparent); opacity: .55; }
+#period { font-style: italic; background: linear-gradient(165deg, #ffffff14, transparent); }
+button { border-radius: 14px; }
+.ctl, .score-btns button, .adjust button { font-style: italic; letter-spacing: .1em; }
+.ctl { position: relative; }
+.ctl::after { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, #ffffff55, transparent); }
+.sheet { border-radius: 22px; }
+.sheet h2 { font-style: italic; }
+.to-title { font-style: italic; letter-spacing: .34em; }
+
+#clock, #shotWrap { cursor: pointer; }
